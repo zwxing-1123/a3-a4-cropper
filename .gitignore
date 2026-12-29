@@ -1,0 +1,5 @@
+test/chrome-profile/
+test/*.pdf
+test/*.png
+test/chrome.log
+.DS_Store

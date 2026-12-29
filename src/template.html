@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="format-detection" content="telephone=no">
+  <title>A3/A4 试卷裁切工具（支持横向 · 纵向 · 旋转）</title>
+  <style>
+{{STYLES}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <div class="hero-icon">A3<span>→</span>A4</div>
+      <div>
+        <h1>A3 试卷拆分为 A4</h1>
+        <p>添加裁切线或 A4 遮罩，一键导出标准 A4 PDF · 原生矢量不失真</p>
+      </div>
+      <button type="button" class="btn btn-sm hero-demo" id="loadDemo">加载示例</button>
+    </header>
+
+    <div class="notice" id="wechatNotice">
+      <strong>微信内使用提示</strong>
+      <span>导出时若下载失败，请点右上角「···」→「在浏览器打开」，或长按结果中的下载按钮选择“在新标签页打开”。</span>
+    </div>
+
+    <section class="card upload-card">
+      <div class="upload-area" id="uploadArea" role="button" tabindex="0">
+        <div class="upload-icon">＋</div>
+        <div class="upload-title">拖拽或点击上传文件</div>
+        <div class="upload-sub">支持 PDF 和图片（可多选）；PDF 可多次导入，图片可多次追加</div>
+      </div>
+      <input accept=".pdf,application/pdf,image/*" hidden id="fileInput" multiple type="file">
+      <div class="file-meta" hidden id="fileMeta"></div>
+    </section>
+
+    <section class="card action-card">
+      <div class="action-block">
+        <div class="action-label">快速分栏</div>
+        <div class="action-grid">
+          <button type="button" class="btn btn-primary" id="smartSplitAll">一键 A3→2×A4</button>
+          <button type="button" class="btn" id="addA4Mask">＋ A4 遮罩</button>
+          <button type="button" class="btn" id="addTwoMasks">＋ 双 A4 遮罩</button>
+          <button type="button" class="btn btn-ghost" id="undoBtn" disabled>↶ 撤销</button>
+        </div>
+      </div>
+      <div class="action-block">
+        <div class="action-label">裁切线（拖动调整，双击或长按删除）</div>
+        <div class="action-grid">
+          <button type="button" class="btn" id="selectAllAddCutLines">全选＋竖线</button>
+          <button type="button" class="btn" id="addCutLine">＋竖向裁切线</button>
+          <button type="button" class="btn" id="selectAllAddHLine">全选＋横线</button>
+          <button type="button" class="btn" id="addHLine">＋横向裁切线</button>
+          <button type="button" class="btn btn-ghost" id="removeCutLines">清除本页所有线</button>
+          <button type="button" class="btn btn-ghost" id="removeMasks">清除本页遮罩</button>
+        </div>
+      </div>
+      <div class="action-block">
+        <div class="action-label">导出设置</div>
+        <div class="mode-row">
+          <label for="exportScope">导出范围</label>
+          <select class="mode-select" id="exportScope">
+            <option value="all">全部页面</option>
+            <option value="selected">仅当前选中页</option>
+            <option value="custom">自定义页码范围</option>
+          </select>
+          <div class="range-wrap" id="rangeWrap">
+            <input class="mode-input" id="pageRange" type="text" placeholder="如 1-3,5,8-10">
+          </div>
+        </div>
+        <div class="mode-row">
+          <label for="exportMode">导出画质</label>
+          <select class="mode-select" id="exportMode">
+            <option value="auto">原始高清（PDF 矢量 / 图片原图，推荐）</option>
+            <option value="balanced">高清平衡（图片页轻压缩，PDF 仍矢量）</option>
+            <option value="compact">省空间（栅格化压缩，仅微信受限时选）</option>
+          </select>
+        </div>
+        <div class="mode-row">
+          <label for="rotateMode">输出旋转（内容横躺时使用）</label>
+          <select class="mode-select" id="rotateMode">
+            <option value="0">不旋转（保持原样）</option>
+            <option value="90">顺时针 90°</option>
+            <option value="270">逆时针 90°</option>
+            <option value="180">旋转 180°</option>
+          </select>
+        </div>
+        <div class="mode-row">
+          <label for="exportName">文件名</label>
+          <input class="mode-input" id="exportName" type="text" placeholder="A4试卷导出" maxlength="80">
+        </div>
+      </div>
+      <div class="action-block">
+        <div class="action-grid two">
+          <button type="button" class="btn btn-export" id="exportCutPdf">导出裁切线 PDF</button>
+          <button type="button" class="btn btn-export btn-alt" id="exportMaskPdf">导出遮罩 PDF</button>
+        </div>
+      </div>
+      <details class="tips">
+        <summary>操作说明（点击展开）</summary>
+        <p>1. 上传 PDF 或图片，点击页面卡片选中；点右上角 × 可删除单页。<br>
+        2. <b class="red">红色竖线</b>左右分栏，<b class="orange">橙色横线</b>上下分栏，两者可叠加成网格；拖动时靠近 25% / 33% / 50% / 67% / 75% 会自动吸附，双击或长按线条可删除。<br>
+        3. A4 遮罩可拖动位置、拖右下角缩放（始终锁定 A4 比例）；「一键 A3→2×A4」会按页面方向自动添加最优分栏线。<br>
+        4. 支持多份 PDF 与图片混排、页码范围导出、撤销上一步、输出旋转；PDF 默认原生矢量裁切，文字保持清晰。</p>
+      </details>
+    </section>
+
+    <section class="pages-section">
+      <div class="section-head">
+        <h2>页面预览 <span id="pageCount">(0)</span></h2>
+        <span class="section-hint">预计输出 <b id="estimateCount">0</b> 页 A4 · 点击页面选中</span>
+      </div>
+      <div class="page-list" id="pageList">
+        <div class="empty-state">还没有页面，请先上传 PDF / 图片，或点击右上角「加载示例」</div>
+      </div>
+    </section>
+
+    <footer>支持竖向 / 横向 / 网格裁切 · PDF 原生矢量裁切，文字保持清晰 · 可选输出旋转 · 全部处理在本地浏览器完成</footer>
+  </div>
+
+  <div class="overlay" hidden id="loadingOverlay">
+    <div class="dialog">
+      <div class="spinner"></div>
+      <div class="dialog-title" id="loadingText">处理中…</div>
+      <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="dialog-sub" id="progressText"></div>
+    </div>
+  </div>
+
+  <div class="overlay" hidden id="resultOverlay">
+    <div class="dialog result-dialog">
+      <div class="result-icon">✓</div>
+      <div class="dialog-title" id="resultTitle">导出成功</div>
+      <div class="dialog-sub" id="resultText"></div>
+      <div class="result-actions">
+        <a class="btn btn-primary" download href="#" id="resultDownload">下载 PDF</a>
+        <button type="button" class="btn" id="resultClose">关闭</button>
+      </div>
+      <p class="result-hint" id="resultHint"></p>
+    </div>
+  </div>
+
+  <div class="toast" hidden id="toast"></div>
+
+  <script>
+{{PDFJS}}
+  </script>
+  <script type="text/plain" id="pdfWorkerSrc">
+{{PDFWORKER}}
+  </script>
+  <script>
+{{PDFLIB}}
+  </script>
+  <script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(
+  new Blob([document.getElementById('pdfWorkerSrc').textContent], { type: 'text/javascript' })
+);
+  </script>
+  <script>
+{{APPJS}}
+  </script>
+</body>
+</html>
