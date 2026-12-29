@@ -4,7 +4,9 @@
 
 ## 在线使用
 
-GitHub Pages 地址见仓库 About（或本 README 顶部链接）；也可以直接用浏览器打开 `index.html`。
+https://zwxing-1123.github.io/a3-a4-cropper/
+
+也可以直接下载本仓库的 `index.html` 在浏览器本地打开（单文件、无需联网）。
 
 ## 功能
 
